@@ -76,14 +76,12 @@
   }
 }
 
-.topo-slice {
-  @media (prefers-reduced-motion: no-preference) {
+@media (prefers-reduced-motion: no-preference) {
+  .topo-slice {
     animation: mp-topo-rise 520ms var(--mp-ease) var(--slice-delay, 0ms) both;
   }
-}
 
-.topo-summits {
-  @media (prefers-reduced-motion: no-preference) {
+  .topo-summits {
     animation: mp-topo-rise 420ms var(--mp-ease) 360ms both;
   }
 }
@@ -212,7 +210,10 @@
 
 .tool-card:hover {
   border-color: var(--mp-accent);
-  @media (prefers-reduced-motion: no-preference) {
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .tool-card:hover {
     transform: translateY(-2px);
   }
 }

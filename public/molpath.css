@@ -564,8 +564,8 @@ button:hover:not(:disabled),
   }
 }
 
-.mp-animate-in {
-  @media (prefers-reduced-motion: no-preference) {
+@media (prefers-reduced-motion: no-preference) {
+  .mp-animate-in {
     animation: mp-fade-up 460ms var(--mp-ease) both;
   }
 }
