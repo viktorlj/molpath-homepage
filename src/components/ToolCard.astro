@@ -1,5 +1,6 @@
 ---
 import type { Tool } from '../data/tools';
+import ToolGlyph from './ToolGlyph.astro';
 
 interface Props {
   tool: Tool;
@@ -16,32 +17,73 @@ const kindLabel = {
 }[tool.kind];
 ---
 
-<article class="mp-card tool-card mp-animate-in" style={`animation-delay: ${index * 80}ms`}>
-  <div class="tool-card-header">
-    <span class="tool-card-name">{tool.name}</span>
-    <span class={`tool-card-pill pill-kind-${tool.kind}`}>{kindLabel}</span>
-    <span class="tool-card-pill">{tool.category}</span>
+<article
+  class="mp-card tool-card mp-animate-in"
+  data-tool-card
+  data-kind={tool.kind}
+  style={`animation-delay: ${index * 45}ms`}
+>
+  <div class="tool-card-top">
+    <div class="tool-card-heading">
+      <h3 class="tool-card-name">{tool.name}</h3>
+      <p class="tool-card-meta">
+        <span>{tool.category}</span>
+        <span class="tool-card-sep" aria-hidden="true">·</span>
+        <span class="tool-card-kind">{kindLabel}</span>
+      </p>
+    </div>
+    <ToolGlyph slug={tool.slug} />
   </div>
 
-  <div class="tool-card-tagline">{tool.tagline}</div>
+  <p class="tool-card-tagline">{tool.tagline}</p>
 
   <p class="tool-card-desc">{tool.description}</p>
 
   <div class="tool-card-links">
     {href ? (
       <>
-        <a href={href} target={tool.page ? undefined : '_blank'} rel={tool.page ? undefined : 'noopener'}>
-          {tool.page ? 'Learn more →' : 'Open tool →'}
+        <a
+          class="tool-card-primary"
+          href={href}
+          target={tool.page ? undefined : '_blank'}
+          rel={tool.page ? undefined : 'noopener'}
+        >
+          <span>{tool.page ? 'Learn more' : 'Open tool'}</span>
+          <span class="visually-hidden"> ({tool.name})</span>
+          <span class="tool-card-arrow" aria-hidden="true">→</span>
         </a>
         {tool.github && (
-          <a href={tool.github} target="_blank" rel="noopener">GitHub</a>
+          <a
+            class="tool-card-secondary"
+            href={tool.github}
+            target="_blank"
+            rel="noopener"
+          >
+            GitHub<span class="visually-hidden"> repository for {tool.name}</span>
+          </a>
         )}
       </>
     ) : tool.github && (
-      <a href={tool.github} target="_blank" rel="noopener">GitHub →</a>
+      <a
+        class="tool-card-primary"
+        href={tool.github}
+        target="_blank"
+        rel="noopener"
+      >
+        <span>View on GitHub</span>
+        <span class="visually-hidden"> ({tool.name})</span>
+        <span class="tool-card-arrow" aria-hidden="true">→</span>
+      </a>
     )}
     {tool.manuscript && (
-      <a href={tool.manuscript} target="_blank" rel="noopener">Paper</a>
+      <a
+        class="tool-card-secondary"
+        href={tool.manuscript}
+        target="_blank"
+        rel="noopener"
+      >
+        Paper<span class="visually-hidden"> for {tool.name}</span>
+      </a>
     )}
   </div>
 </article>

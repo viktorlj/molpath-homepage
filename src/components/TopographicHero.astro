@@ -1,0 +1,231 @@
+---
+/**
+ * Procedural topographic ridgeline horizon evoking Nordic alpine mountain ridges
+ * and stacked Bayesian posterior / CNV landscapes across chromosomes.
+ * Uses multi-octave ridged harmonics + painter's-algorithm occlusion at build time
+ * for crisp, infinite-resolution vector linework with zero external assets.
+ */
+
+const W = 1440;
+const H = 360;
+const SLICES = 38;
+const SAMPLES = 220;
+
+interface Massif {
+  cx: number;   // normalized x [0..1]
+  ct: number;   // normalized depth [0..1] (0 = distant back, 1 = foreground)
+  sx: number;   // horizontal half-width
+  st: number;   // depth half-width
+  amp: number;  // peak height
+  drift: number;// diagonal ridge arête sweep across slices
+}
+
+// Sculpted range: low foothills under left hero copy, rising into a crisp
+// multi-summit alpine / posterior massif across the center-right horizon.
+const massifs: Massif[] = [
+  // Quiet western foothills beneath CTA
+  { cx: 0.07, ct: 0.44, sx: 0.055, st: 0.24, amp: 58, drift: 0.05 },
+  { cx: 0.20, ct: 0.58, sx: 0.060, st: 0.22, amp: 52, drift: -0.05 },
+  { cx: 0.34, ct: 0.50, sx: 0.052, st: 0.22, amp: 70, drift: 0.06 },
+  // Ascending central shoulder
+  { cx: 0.52, ct: 0.40, sx: 0.055, st: 0.25, amp: 132, drift: -0.07 },
+  // Dominant summit peak
+  { cx: 0.67, ct: 0.30, sx: 0.068, st: 0.27, amp: 196, drift: 0.08 },
+  // Saddle flank ridge
+  { cx: 0.76, ct: 0.52, sx: 0.052, st: 0.22, amp: 118, drift: -0.07 },
+  // Sharp eastern summit
+  { cx: 0.86, ct: 0.36, sx: 0.062, st: 0.26, amp: 158, drift: 0.06 },
+  // Far-east descending spur
+  { cx: 0.96, ct: 0.54, sx: 0.058, st: 0.24, amp: 92, drift: -0.05 },
+  // Foreground rolling spurs for depth continuity
+  { cx: 0.46, ct: 0.78, sx: 0.075, st: 0.16, amp: 44, drift: 0.04 },
+  { cx: 0.62, ct: 0.80, sx: 0.068, st: 0.16, amp: 58, drift: -0.05 },
+  { cx: 0.82, ct: 0.82, sx: 0.078, st: 0.16, amp: 54, drift: 0.05 },
+];
+
+function ridgedWave(v: number): number {
+  const s = 1 - Math.abs(Math.sin(v));
+  return s * s;
+}
+
+function ridgeElevation(u: number, t: number): number {
+  let envelope = 0;
+
+  for (const m of massifs) {
+    const dt = t - m.ct;
+    const dx = u - (m.cx + m.drift * dt);
+    const depthTerm = (dt * dt) / (2 * m.st * m.st);
+    const gauss = Math.exp(-(dx * dx) / (2 * m.sx * m.sx) - depthTerm);
+    const sharpCrest = Math.exp(-Math.abs(dx) / (m.sx * 0.92) - depthTerm);
+    envelope += m.amp * (0.45 * gauss + 0.55 * sharpCrest);
+  }
+
+  // Multi-octave ridged topography: creates sharp arêtes and concave alpine valleys
+  const r1 = ridgedWave(u * 14.5 - t * 3.2 + 0.4);
+  const r2 = ridgedWave(u * 29.0 + t * 5.4 + 1.7);
+  const r3 = ridgedWave(u * 54.0 - t * 8.1 + 2.9);
+  const texture = 0.54 * r1 + 0.30 * r2 + 0.16 * r3;
+
+  // Modulate peak flanks with ridged detail while keeping valleys smooth
+  const shaped = envelope * (0.76 + 0.32 * texture) + Math.sin(u * 11.0 + t * 2.2) * 4.5;
+
+  // Keep left side calm under the hero typography
+  const leftCalm = u < 0.44 ? 0.84 + 0.16 * (u / 0.44) : 1;
+  const raw = Math.max(0, shaped * leftCalm);
+
+  // Smooth asymptotic cap so tallest summits always keep crisp sky breathing room
+  const maxAllowed = 196;
+  return maxAllowed * Math.tanh(raw / maxAllowed);
+}
+
+function lerp(a: number, b: number, t: number): number {
+  return a + (b - a) * t;
+}
+
+function lerpColor(hexA: string, hexB: string, t: number): string {
+  const a = parseInt(hexA.slice(1), 16);
+  const b = parseInt(hexB.slice(1), 16);
+  const r = Math.round(lerp((a >> 16) & 255, (b >> 16) & 255, t));
+  const g = Math.round(lerp((a >> 8) & 255, (b >> 8) & 255, t));
+  const bl = Math.round(lerp(a & 255, b & 255, t));
+  return `#${((1 << 24) | (r << 16) | (g << 8) | bl).toString(16).slice(1)}`;
+}
+
+interface RidgeSlice {
+  index: number;
+  fillPath: string;
+  strokePath: string;
+  fillColor: string;
+  strokeColor: string;
+  strokeOpacity: number;
+  strokeWidth: number;
+  isAccent: boolean;
+  delayMs: number;
+}
+
+// Highlight two mid-foreground slices in clinical mineral teal (posterior density contours)
+const accentIndices = new Set([16, 25]);
+
+const slices: RidgeSlice[] = [];
+const summitDots: Array<{ x: number; y: number; live: boolean }> = [];
+
+for (let r = 0; r < SLICES; r++) {
+  const t = r / (SLICES - 1);
+  // Perspective foreshortening: dense back horizon (y=226), open foreground (y=350)
+  const baseY = 226 + 124 * Math.pow(t, 1.24);
+
+  const pts: Array<[number, number]> = [];
+  let maxEl = -1;
+  let maxPt: [number, number] = [0, baseY];
+
+  for (let i = 0; i <= SAMPLES; i++) {
+    const u = i / SAMPLES;
+    const x = -12 + u * (W + 24);
+    const el = ridgeElevation(u, t);
+    const y = baseY - el;
+    pts.push([x, y]);
+    if (el > maxEl) {
+      maxEl = el;
+      maxPt = [x, y];
+    }
+  }
+
+  // Subtle summit ticks on two posterior-mode highlight ridges
+  if (r === 16 || r === 25) {
+    summitDots.push({ x: maxPt[0], y: maxPt[1], live: true });
+  }
+
+  const lineCoords = pts
+    .map(([x, y], idx) => `${idx === 0 ? 'M' : 'L'}${x.toFixed(1)} ${y.toFixed(1)}`)
+    .join(' ');
+
+  const fillPath = `${lineCoords} L${(W + 12).toFixed(1)} ${H + 12} L-12 ${H + 12} Z`;
+
+  // Atmospheric depth: cool misty slate-paper in distance, exact --mp-bg-1 in foreground
+  const fillColor = lerpColor('#ecf1f5', '#f6f5f2', Math.pow(t, 0.85));
+
+  const isAccent = accentIndices.has(r);
+  let strokeColor: string;
+  let strokeOpacity: number;
+  let strokeWidth: number;
+
+  if (isAccent) {
+    strokeColor = '#2a7470';
+    strokeOpacity = r === 25 ? 0.9 : 0.72;
+    strokeWidth = 1.4;
+  } else if (t < 0.3) {
+    strokeColor = '#7d9fb0';
+    strokeOpacity = lerp(0.28, 0.56, t / 0.3);
+    strokeWidth = 0.85;
+  } else if (t < 0.72) {
+    strokeColor = lerpColor('#547792', '#2f5069', (t - 0.3) / 0.42);
+    strokeOpacity = lerp(0.55, 0.82, (t - 0.3) / 0.42);
+    strokeWidth = 1.05;
+  } else {
+    strokeColor = lerpColor('#2f5069', '#1b2d40', (t - 0.72) / 0.28);
+    strokeOpacity = lerp(0.78, 0.9, (t - 0.72) / 0.28);
+    strokeWidth = 1.18;
+  }
+
+  slices.push({
+    index: r,
+    fillPath,
+    strokePath: lineCoords,
+    fillColor,
+    strokeColor,
+    strokeOpacity: Number(strokeOpacity.toFixed(2)),
+    strokeWidth,
+    isAccent,
+    delayMs: Math.round(r * 10),
+  });
+}
+---
+
+<div class="hero-topo" aria-hidden="true">
+  <svg
+    viewBox={`0 0 ${W} ${H}`}
+    fill="none"
+    preserveAspectRatio="xMidYMax slice"
+    class="hero-topo-svg"
+  >
+    {slices.map((s) => (
+      <g
+        class={`topo-slice ${s.isAccent ? 'topo-slice-accent' : ''}`}
+        style={`--slice-delay: ${s.delayMs}ms`}
+      >
+        <path d={s.fillPath} fill={s.fillColor} />
+        <path
+          d={s.strokePath}
+          stroke={s.strokeColor}
+          stroke-opacity={s.strokeOpacity}
+          stroke-width={s.strokeWidth}
+          stroke-linejoin="round"
+          stroke-linecap="round"
+        />
+      </g>
+    ))}
+
+    <!-- Minimalist cartographic summit / posterior-mode markers -->
+    <g class="topo-summits">
+      {summitDots.map((d) => (
+        <g>
+          <line
+            x1={d.x.toFixed(1)}
+            y1={(d.y - 11).toFixed(1)}
+            x2={d.x.toFixed(1)}
+            y2={(d.y - 3).toFixed(1)}
+            stroke="#2a7470"
+            stroke-opacity="0.65"
+            stroke-width="1"
+          />
+          <circle
+            cx={d.x.toFixed(1)}
+            cy={d.y.toFixed(1)}
+            r="2.6"
+            fill="#2a7470"
+          />
+        </g>
+      ))}
+    </g>
+  </svg>
+</div>

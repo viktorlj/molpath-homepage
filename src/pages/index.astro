@@ -1,44 +1,99 @@
 ---
 import Base from '../layouts/Base.astro';
 import ToolCard from '../components/ToolCard.astro';
+import TopographicHero from '../components/TopographicHero.astro';
 import { tools } from '../data/tools';
+
+const counts = {
+  all: tools.length,
+  web: tools.filter((t) => t.kind === 'web').length,
+  both: tools.filter((t) => t.kind === 'both').length,
+  cli: tools.filter((t) => t.kind === 'cli').length,
+};
 ---
 
-<Base title="molpath.tools — Molecular Pathology Tools">
-  <main class="mp-layout">
-    <!-- Hero -->
-    <section class="hero mp-animate-in">
-      <div class="hero-title">
-        <img src="/favicon.svg" alt="molpath.tools" class="hero-icon" />
-        <h1><span class="accent">molpath</span>.tools</h1>
+<Base title="molpath.tools | Molecular Pathology Tools" isHome={true}>
+  <main id="main-content">
+    <!-- Hero bleeding seamlessly behind the header to y = 0 -->
+    <section class="hero-band">
+      <div class="mp-container hero-inner">
+        <div class="hero-copy mp-animate-in">
+          <h1>Precision tools for molecular pathology</h1>
+          <p class="hero-lead">
+            Open-source web applications and command-line utilities for clinical genomics,
+            somatic variant interpretation, and diagnostic decision support.
+          </p>
+          <div class="hero-action">
+            <a href="#tools" class="mp-btn mp-btn-primary">
+              Explore tools
+              <span aria-hidden="true">↓</span>
+            </a>
+          </div>
+        </div>
       </div>
-      <p class="hero-lead">
-        Open-source web tools for molecular pathology, clinical genomics, and
-        diagnostic decision support.
-      </p>
+
+      <TopographicHero />
     </section>
 
-    <!-- Tools -->
-    <section class="tools-section">
-      <h2 class="mp-section-title">Tools</h2>
-      <div class="tools-grid">
+    <!-- Tools Directory -->
+    <section id="tools" class="tools-section mp-container">
+      <div class="tools-toolbar">
+        <div class="tools-heading-group">
+          <h2 id="tools-heading">Tools</h2>
+          <p class="tools-count" data-tools-count aria-live="polite">
+            Showing {counts.all} tools
+          </p>
+        </div>
+
+        <fieldset class="filter-rail" aria-label="Filter tools by interface">
+          <legend class="visually-hidden">Filter tools by interface</legend>
+          <label class="filter-option">
+            <input type="radio" name="tool-filter" value="all" checked />
+            <span>All <span class="filter-num mp-tabular">{counts.all}</span></span>
+          </label>
+          <label class="filter-option">
+            <input type="radio" name="tool-filter" value="web" />
+            <span>Web <span class="filter-num mp-tabular">{counts.web}</span></span>
+          </label>
+          <label class="filter-option">
+            <input type="radio" name="tool-filter" value="both" />
+            <span>Web + CLI <span class="filter-num mp-tabular">{counts.both}</span></span>
+          </label>
+          <label class="filter-option">
+            <input type="radio" name="tool-filter" value="cli" />
+            <span>CLI <span class="filter-num mp-tabular">{counts.cli}</span></span>
+          </label>
+        </fieldset>
+      </div>
+
+      <div class="tools-grid" data-tools-grid>
         {tools.map((tool, i) => <ToolCard tool={tool} index={i} />)}
       </div>
     </section>
-
-    <!-- Footer -->
-    <footer class="site-footer">
-      <div class="footer-links">
-        <a href="https://viktorljungstrom.com">Viktor Ljungström</a>
-        <a href="https://github.com/viktorlj">GitHub</a>
-      </div>
-      <p>
-        Built in Uppsala, Sweden. For research use and clinical decision support only.
-        Not a standalone diagnostic device. Outputs may be incomplete or incorrect
-        and must be reviewed by qualified experts in the full clinical, laboratory,
-        and histopathological context. The authors assume no responsibility for
-        clinical decisions or other consequences of use.
-      </p>
-    </footer>
   </main>
+
+  <script>
+    const inputs = document.querySelectorAll<HTMLInputElement>('input[name="tool-filter"]');
+    const cards = document.querySelectorAll<HTMLElement>('[data-tool-card]');
+    const countEl = document.querySelector<HTMLElement>('[data-tools-count]');
+
+    const applyFilter = (value: string) => {
+      let visible = 0;
+      cards.forEach((card) => {
+        const match = value === 'all' || card.dataset.kind === value;
+        card.hidden = !match;
+        if (match) visible += 1;
+      });
+      if (countEl) {
+        countEl.textContent =
+          value === 'all'
+            ? `Showing ${visible} tools`
+            : `Showing ${visible} of ${cards.length} tools`;
+      }
+    };
+
+    inputs.forEach((input) => {
+      input.addEventListener('change', () => applyFilter(input.value));
+    });
+  </script>
 </Base>

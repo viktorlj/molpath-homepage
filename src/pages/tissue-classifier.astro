@@ -3,141 +3,210 @@ import Base from '../layouts/Base.astro';
 ---
 
 <Base
-  title="Tissue-of-Origin Classifier — molpath.tools"
-  description="Single-sample tissue-of-origin inference from panel sequencing data. Classifies 22 tumor types using an AutoGluon ensemble trained on AACR GENIE v18."
+  title="TOPO | Tissue-of-Origin for Pathology & Oncology | molpath.tools"
+  description="TOPO (v2.0): Single-sample tissue-of-origin inference from targeted panel sequencing using a calibrated 40-network ensemble (2× RealMLP + 2× TabM) trained on AACR GENIE v20."
 >
-  <main class="mp-layout tool-page">
-    <!-- Back link -->
-    <nav class="tool-page-nav mp-animate-in">
-      <a href="/">← molpath.tools</a>
+  <main id="main-content" class="tool-page">
+    <nav class="tool-page-back" aria-label="Breadcrumb">
+      <a href="/">← Back to molpath.tools</a>
     </nav>
 
-    <!-- Header -->
     <header class="tool-page-header mp-animate-in">
-      <div class="tool-page-pills">
-        <span class="tool-card-pill pill-kind-cli">CLI</span>
-        <span class="tool-card-pill">Cancer genomics</span>
-      </div>
-      <h1>Tissue-of-Origin Classifier</h1>
-      <p class="tool-page-tagline">
-        Single-sample tissue-of-origin inference using an AutoGluon ensemble trained on AACR GENIE v18 data.
+      <h1 class="visually-hidden">TOPO: Tissue-of-Origin for Pathology &amp; Oncology</h1>
+      <img
+        src="/topo_logo.svg"
+        alt="TOPO: Tissue-of-Origin for Pathology & Oncology"
+        class="tool-page-logo"
+        width="1020"
+        height="370"
+        fetchpriority="high"
+      />
+      <p class="tool-page-meta">
+        <span>Cancer genomics</span>
+        <span class="tool-card-sep" aria-hidden="true">·</span>
+        <span class="tool-card-kind">CLI · v2.0</span>
       </p>
-      <div class="tool-page-links">
-        <a href="https://github.com/viktorlj/tissue-classifier" target="_blank" rel="noopener" class="mp-btn">
-          GitHub →
+      <p class="tool-page-tagline">
+        Single-sample tissue-of-origin inference from targeted panel sequencing using a calibrated
+        40-network neural tabular ensemble trained on AACR GENIE v20.
+      </p>
+      <div>
+        <a
+          href="https://github.com/viktorlj/tissue-classifier"
+          target="_blank"
+          rel="noopener"
+          class="mp-btn mp-btn-primary"
+        >
+          View on GitHub <span aria-hidden="true">→</span>
         </a>
       </div>
     </header>
 
-    <!-- Overview -->
-    <section class="mp-card tool-page-section mp-animate-in">
+    <section class="tool-page-section">
       <h2>Overview</h2>
       <p>
-        Predict the tissue of origin for a tumor sample using somatic mutations,
-        copy-number alterations, structural variants, and clinical features.
-        The classifier uses a <strong>CatBoost + XGBoost ensemble</strong> via AutoGluon,
-        integrating <strong>7 feature modalities</strong> into
-        <strong>~4,320 features</strong> across <strong>22 tumor types</strong>,
-        with rank-based CNA normalization for cross-platform compatibility.
+        TOPO predicts the primary tissue of origin across <strong>22 tumor classes</strong> from
+        targeted clinical panel sequencing (<code>MAF</code>, <code>SEG</code>, optional
+        <code>SV</code>, age, and sex). The v2.0 operational model is a calibrated 4-view
+        cross-architecture ensemble (<strong>2× RealMLP + 2× TabM</strong> across 5 patient-grouped
+        folds and unweighted/balanced arms; <strong>40 networks</strong>), trained on
+        <strong>92,239 specimens</strong> (80,477 patients) from <strong>AACR GENIE v20</strong>
+        using ~3,700 shortcut-free features per fold with LogitPool aggregation and per-class vector
+        scaling.
       </p>
       <p>
-        Output is a self-contained HTML report with top-3 predictions,
-        full probability distributions, SHAP explanations, and a summary
-        of the input data.
+        Each run generates a <strong>4-page vector PDF report</strong> (plus optional HTML) with
+        top-3 differential predictions, frozen confidence-tiering policies, coherent per-sample
+        <code>PermutationSHAP</code> waterfalls, and SBS-6 mutational etiology summaries. When copy-number
+        segmentation is unavailable, <code>--allow-no-cna</code> routes automatically to a dedicated
+        40-network CNA-free fallback ensemble.
       </p>
     </section>
 
-    <!-- Performance -->
-    <section class="mp-card tool-page-section mp-animate-in">
+    <section class="tool-page-section">
       <h2>Performance</h2>
-      <div class="metric-grid">
-        <div class="metric">
-          <span class="metric-value">82.9%</span>
-          <span class="metric-label">Accuracy (test)</span>
+
+      <div class="metric-group">
+        <p class="metric-group-label">
+          Internal held-out test <span class="metric-group-meta">(n = 16,059 patients · 100% callable)</span>
+        </p>
+        <div class="metric-strip">
+          <div class="metric-cell">
+            <span class="metric-value">86.5%</span>
+            <span class="metric-label">Top-1 accuracy (82.1% Macro-F1)</span>
+          </div>
+          <div class="metric-cell">
+            <span class="metric-value">96.0%</span>
+            <span class="metric-label">Top-3 accuracy (100% coverage)</span>
+          </div>
+          <div class="metric-cell">
+            <span class="metric-value">96.2%</span>
+            <span class="metric-label">High confidence ≥73% (77.8% coverage)</span>
+          </div>
+          <div class="metric-cell">
+            <span class="metric-value">90.6%</span>
+            <span class="metric-label">Standard policy ≥46% (92.6% coverage)</span>
+          </div>
         </div>
-        <div class="metric">
-          <span class="metric-value">94.7%</span>
-          <span class="metric-label">@70% confidence (76% coverage)</span>
-        </div>
-        <div class="metric">
-          <span class="metric-value">79.2%</span>
-          <span class="metric-label">Accuracy (holdout)</span>
-        </div>
-        <div class="metric">
-          <span class="metric-value">93.5%</span>
-          <span class="metric-label">@70% confidence (67% coverage)</span>
+      </div>
+
+      <div class="metric-group">
+        <p class="metric-group-label">
+          External VICC transfer <span class="metric-group-meta">(n = 652 patients · 100% callable)</span>
+        </p>
+        <div class="metric-strip">
+          <div class="metric-cell">
+            <span class="metric-value">74.4%</span>
+            <span class="metric-label">Top-1 accuracy (68.1% balanced)</span>
+          </div>
+          <div class="metric-cell">
+            <span class="metric-value">89.9%</span>
+            <span class="metric-label">Top-3 accuracy (100% coverage)</span>
+          </div>
+          <div class="metric-cell">
+            <span class="metric-value">91.6%</span>
+            <span class="metric-label">High confidence ≥73% (62.0% coverage)</span>
+          </div>
+          <div class="metric-cell">
+            <span class="metric-value">81.6%</span>
+            <span class="metric-label">Standard policy ≥46% (85.9% coverage)</span>
+          </div>
         </div>
       </div>
     </section>
 
-    <!-- Performance figure -->
-    <section class="mp-card tool-page-section mp-animate-in">
+    <section class="tool-page-section">
       <h2>Evaluation</h2>
       <figure class="tool-page-figure">
         <img
-          src="/tissue-classifier-performance_new.png"
-          alt="Model performance: (A) Per-class sensitivity across 22 tumor types, (B) Row-normalized confusion matrix, (C) Accuracy vs. coverage by confidence threshold, (D) External validation on GENIE holdout, UCSF, and MSK cohorts."
+          src="/topo-executive-performance.png"
+          alt="TOPO v2.0 executive performance summary: (A) Internal test sensitivity across 22 tumor classes (n = 16,059 patients), (B) Row-normalized internal test confusion matrix, (C) Selective Top-1 accuracy versus eligible coverage on internal test and external VICC cohorts, (D) Aggregate discrimination summary for Top-1 accuracy, balanced accuracy, Macro-F1, and Top-3 accuracy."
           loading="lazy"
         />
         <figcaption>
-          <strong>(A)</strong> Per-class sensitivity on the held-out test set.
+          <strong>(A)</strong> Internal test sensitivity across 22 tumor classes (n = 16,059 patients).
           <strong>(B)</strong> Row-normalized confusion matrix.
-          <strong>(C)</strong> Top-1 accuracy and sample coverage as a function of confidence threshold.
-          <strong>(D)</strong> External validation on GENIE holdout, UCSF, and MSK Medical cohorts.
+          <strong>(C)</strong> Selective Top-1 accuracy versus eligible coverage on Internal Test and pooled External VICC cohorts, marking frozen Standard (≥46%) and High-Confidence (≥73%) policies.
+          <strong>(D)</strong> Aggregate discrimination summary (Top-1, balanced accuracy, 22-class Macro-F1, and Top-3 accuracy).
         </figcaption>
       </figure>
     </section>
 
-    <!-- Feature modalities -->
-    <section class="mp-card tool-page-section mp-animate-in">
+    <section class="tool-page-section">
       <h2>Feature modalities</h2>
       <ul class="feature-list">
         <li>Somatic mutations (gene-level)</li>
-        <li>Copy-number alterations (arm &amp; gene-level)</li>
+        <li>Scale-invariant 10 Mb CNA profiles (signed-rank &amp; winsorized-RMS)</li>
+        <li>24 scale-invariant karyotype summaries</li>
         <li>Structural variants</li>
-        <li>SBS-6 mutation spectrum</li>
-        <li>Mutation frequency</li>
-        <li>TERT promoter status</li>
+        <li>SBS-6 mutational spectrum</li>
+        <li>TERT promoter 5'Flank hotspots (C228T, C250T)</li>
         <li>Clinical features (age, sex)</li>
       </ul>
     </section>
 
-    <!-- Installation -->
-    <section class="mp-card tool-page-section mp-animate-in">
+    <section class="tool-page-section">
       <h2>Installation</h2>
-      <p>Requires Python &ge; 3.11 and <code>uv</code>.</p>
-      <pre><code>git clone https://github.com/viktorlj/tissue-classifier.git
+      <p>
+        Requires <code>git</code> and <code>uv</code> (automatically manages Python 3.13). Pretrained
+        <code>v2.0.0</code> primary and CNA-free model bundles are distributed via GitHub Releases.
+      </p>
+      <div class="code-block-wrap">
+        <pre><code data-copy-target>git clone https://github.com/viktorlj/tissue-classifier.git
 cd tissue-classifier
-uv venv && uv sync</code></pre>
+uv sync --python 3.13
+
+# Download and verify v2.0.0 pretrained model bundles
+curl -LO https://github.com/viktorlj/tissue-classifier/releases/download/v2.0.0/primary_50pct_blend.tar.gz
+curl -LO https://github.com/viktorlj/tissue-classifier/releases/download/v2.0.0/fallback_without_cna.tar.gz
+curl -LO https://github.com/viktorlj/tissue-classifier/releases/download/v2.0.0/SHA256SUMS.txt
+shasum -a 256 -c SHA256SUMS.txt
+tar -xzf primary_50pct_blend.tar.gz
+tar -xzf fallback_without_cna.tar.gz</code></pre>
+        <button type="button" class="copy-btn" data-copy-btn aria-label="Copy installation commands">Copy</button>
+      </div>
     </section>
 
-    <!-- Usage -->
-    <section class="mp-card tool-page-section mp-animate-in">
+    <section class="tool-page-section">
       <h2>Usage</h2>
-      <pre><code># Basic prediction
-tissue-classifier predict \
-    --maf sample.maf \
-    --seg sample.seg \
-    --age 65 --sex Male
+      <div class="code-block-wrap">
+        <pre><code data-copy-target># Inspect bundled models, thresholds, and reference data
+.venv/bin/tissue-classifier info
 
-# With all options
-tissue-classifier predict \
-    --maf sample.maf \
-    --seg sample.seg \
-    --age 65 --sex Male \
-    --genome hg19 \
-    --output ./results \
-    --sample-id PATIENT_001
+# Validate input genomic files
+.venv/bin/tissue-classifier validate \
+    --maf examples/example_sample.maf \
+    --seg examples/example_sample.seg \
+    --sv examples/example_sample.sv
 
-# Validate input files
-tissue-classifier validate --maf sample.maf --seg sample.seg
+# Run prediction + 4-page Top-3 SHAP waterfall PDF report
+.venv/bin/tissue-classifier predict \
+    --maf examples/example_sample.maf \
+    --seg examples/example_sample.seg \
+    --sv examples/example_sample.sv \
+    --age 61 --sex Female \
+    --sample-id CASE_001 \
+    --output ./results
 
-# Show model info
-tissue-classifier info</code></pre>
+# Optional hg38 liftover and HTML report
+.venv/bin/tissue-classifier predict \
+    --maf sample_hg38.maf \
+    --seg sample_hg38.seg \
+    --genome hg38 --html \
+    --sample-id CASE_HG38 \
+    --output ./results
+
+# CNA-free fallback ensemble when segmentation is unavailable
+.venv/bin/tissue-classifier predict \
+    --maf examples/example_sample.maf \
+    --allow-no-cna \
+    --sample-id CASE_NOCNA \
+    --output ./results</code></pre>
+        <button type="button" class="copy-btn" data-copy-btn aria-label="Copy usage commands">Copy</button>
+      </div>
     </section>
 
-    <!-- Input files -->
-    <section class="mp-card tool-page-section mp-animate-in">
+    <section class="tool-page-section">
       <h2>Input files</h2>
 
       <h3>MAF <span class="input-required">(required)</span></h3>
@@ -150,7 +219,7 @@ tissue-classifier info</code></pre>
         <code>Tumor_Sample_Barcode</code>.
       </p>
 
-      <h3>SEG <span class="input-optional">(optional)</span></h3>
+      <h3>SEG <span class="input-optional">(recommended; ≥85% genome bin coverage, or use --allow-no-cna)</span></h3>
       <p>
         Copy-number segmentation file with columns:
         <code>ID</code>, <code>chrom</code>, <code>loc.start</code>,
@@ -165,39 +234,38 @@ tissue-classifier info</code></pre>
       </p>
     </section>
 
-    <!-- Related repos -->
-    <section class="mp-card tool-page-section mp-animate-in">
+    <section class="tool-page-section">
       <h2>Related repositories</h2>
       <div class="repo-list">
         <div class="repo">
           <a href="https://github.com/viktorlj/tissue-classifier" target="_blank" rel="noopener">
             tissue-classifier
           </a>
-          <span>Inference pipeline &amp; pre-trained model</span>
+          <span class="repo-desc">TOPO v2.0 inference CLI &amp; pretrained model bundles</span>
         </div>
         <div class="repo">
-          <span class="repo-private">
-            too-panelseq
-          </span>
-          <span>Training code &amp; evaluation <span class="tool-card-pill pill-soon">not yet public</span></span>
+          <span class="repo-private">ToO_RealMLP</span>
+          <span class="repo-desc">Training, evaluation, and SHAP analysis pipeline (not yet public)</span>
         </div>
       </div>
     </section>
-
-    <!-- Footer -->
-    <footer class="site-footer">
-      <div class="footer-links">
-        <a href="/">molpath.tools</a>
-        <a href="https://viktorljungstrom.com">Viktor Ljungström</a>
-        <a href="https://github.com/viktorlj">GitHub</a>
-      </div>
-      <p>
-        Built in Uppsala, Sweden. For research use and clinical decision support only.
-        Not a standalone diagnostic device. Outputs may be incomplete or incorrect
-        and must be reviewed by qualified experts in the full clinical, laboratory,
-        and histopathological context. The authors assume no responsibility for
-        clinical decisions or other consequences of use.
-      </p>
-    </footer>
   </main>
+
+  <script>
+    document.querySelectorAll<HTMLButtonElement>('[data-copy-btn]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const code = btn.parentElement?.querySelector('[data-copy-target]')?.textContent ?? '';
+        if (!code) return;
+        try {
+          await navigator.clipboard.writeText(code);
+          btn.textContent = 'Copied';
+          setTimeout(() => {
+            btn.textContent = 'Copy';
+          }, 1600);
+        } catch {
+          btn.textContent = 'Copy';
+        }
+      });
+    });
+  </script>
 </Base>

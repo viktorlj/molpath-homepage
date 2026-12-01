@@ -31,14 +31,25 @@ export interface Tool {
 export const tools: Tool[] = [
   {
     slug: 'tumor-likelihood',
-    name: 'Tumor Likelihood Tool',
-    tagline: 'Rank likely cancer origins from somatic events',
+    name: 'BETO',
+    tagline: 'Bayesian Estimation of Tissue-of-Origin',
     description:
-      'Submit mutations and copy-number alterations to rank probable tumor types using AACR GENIE prevalence priors. Posterior likelihoods guide differential diagnosis for cancers of unknown primary.',
+      'Submit positive mutations, copy-number alterations, or structural-variant anchors to rank 23 broad tumor classes using a Bayesian multinomial model trained on 70,675 AACR GENIE patients. Includes interactive tumor-type and 278-gene enrichment profile browsers.',
     url: 'https://tumor-likelihood.molpath.tools/',
     github: 'https://github.com/viktorlj/tumor-likelihood-tool',
     category: 'Cancer genomics',
     kind: 'web',
+  },
+  {
+    slug: 'tissue-classifier',
+    name: 'TOPO',
+    tagline: 'Tissue-of-Origin for Pathology & Oncology',
+    description:
+      'Single-sample tissue-of-origin inference from targeted panel sequencing using a calibrated 40-network ensemble (2× RealMLP + 2× TabM) trained on AACR GENIE v20. Classifies 22 tumor types with 86.5% Top-1 accuracy (96.0% Top-3; 96.2% at ≥73% high confidence) and generates per-sample SHAP PDF reports.',
+    page: '/tissue-classifier',
+    github: 'https://github.com/viktorlj/tissue-classifier',
+    category: 'Cancer genomics',
+    kind: 'cli',
   },
   {
     slug: 'ec-molsubtype',
@@ -85,6 +96,16 @@ export const tools: Tool[] = [
     kind: 'both',
   },
   {
+    slug: 'clonalkin',
+    name: 'clonalkin',
+    tagline: 'Test whether two tumours share a clonal origin',
+    description:
+      'Compare somatic variant calls (MAF/VCF, optional SEG) from two tumours of the same patient to decide whether they are clonally related — a metastasis or recurrence — or independent primaries. Weights each shared variant by its background frequency from AACR GENIE, excludes germline and CHIP confounders, down-weights recurrent hotspots, and reports a posterior probability with an honest power gate.',
+    github: 'https://github.com/viktorlj/clonalkin',
+    category: 'Cancer genomics',
+    kind: 'both',
+  },
+  {
     slug: 'vcf2maf-py',
     name: 'vcf2maf-py',
     tagline: 'Pure-Python VCF-to-MAF converter',
@@ -92,17 +113,6 @@ export const tools: Tool[] = [
       'Python reimplementation of the MSK vcf2maf tool. Converts VEP- or SnpEff-annotated VCFs to MAF v2.4 format with effect prioritization, multi-allelic splitting, and broad caller support. No Perl or C dependencies — install via pip.',
     github: 'https://github.com/viktorlj/vcf2maf-py',
     category: 'NGS utilities',
-    kind: 'cli',
-  },
-  {
-    slug: 'tissue-classifier',
-    name: 'Tissue-of-Origin Classifier',
-    tagline: 'Predict tumor primary site from panel sequencing',
-    description:
-      'Single-sample tissue-of-origin inference using an AutoGluon ensemble trained on AACR GENIE v18 data. Classifies 22 tumor types from mutations, copy-number, structural variants, and clinical features with 83% accuracy.',
-    page: '/tissue-classifier',
-    github: 'https://github.com/viktorlj/tissue-classifier',
-    category: 'Cancer genomics',
     kind: 'cli',
   },
 ];
