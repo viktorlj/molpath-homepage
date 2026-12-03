@@ -101,6 +101,7 @@ export const tools: Tool[] = [
     tagline: 'Test whether two tumours share a clonal origin',
     description:
       'Compare somatic variant calls (MAF/VCF, optional SEG) from two tumours of the same patient to decide whether they are clonally related — a metastasis or recurrence — or independent primaries. Weights each shared variant by its background frequency from AACR GENIE, excludes germline and CHIP confounders, down-weights recurrent hotspots, and reports a posterior probability with an honest power gate.',
+    url: 'https://clonalkin.molpath.tools/',
     github: 'https://github.com/viktorlj/clonalkin',
     category: 'Cancer genomics',
     kind: 'both',
